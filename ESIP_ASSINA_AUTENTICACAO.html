@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071426">
+<title>ESIP ASSINA — Autenticação</title>
+<style>
+:root{--bg:#061326;--panel:#0d2038;--line:#245078;--blue:#1688e8;--cyan:#62d9ff;--text:#edf7ff;--muted:#a8bfd4;--green:#26d39a;--red:#ff6578}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--text);font:15px/1.5 system-ui,Arial,sans-serif;background:radial-gradient(ellipse at 50% -15%,#16436d 0,#0a2039 35%,#040b15 78%);display:flex;align-items:center;justify-content:center;padding:22px}
+main{width:min(100%,560px)}
+.brand{text-align:center;margin-bottom:22px}
+.logo{width:66px;height:66px;border:1px solid #39aaff;border-radius:19px;margin:0 auto 12px;display:grid;place-items:center;font-size:30px;font-weight:900;color:var(--cyan);box-shadow:0 0 28px #1688e866,inset 0 0 18px #1688e833}
+h1{font-size:24px;letter-spacing:3px;margin:0}.sub{font-size:10px;letter-spacing:3px;color:var(--muted);margin-top:4px}
+.card{background:linear-gradient(155deg,#102a47f5,#091a2df5);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 20px 60px #0007}
+.status{border:1px solid #2a5277;border-radius:15px;padding:20px;text-align:center;background:#07182b;margin-bottom:18px}
+.orb{width:76px;height:76px;border-radius:50%;margin:0 auto 12px;border:2px solid #398ec8;display:grid;place-items:center;color:var(--cyan);font-size:32px;box-shadow:0 0 24px #1688e855,inset 0 0 18px #1688e833}
+#headline{font-size:22px;font-weight:850;letter-spacing:1px;margin:0 0 5px}
+#detail{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+button,.filebtn{border:0;border-radius:11px;padding:13px 12px;font:750 13px system-ui;cursor:pointer;text-align:center}
+.primary{background:linear-gradient(100deg,#1688e8,#43c4ff);color:#031426;box-shadow:0 7px 22px #1688e833}
+.secondary,.filebtn{background:#173653;color:#e4f5ff;border:1px solid #32648e}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{display:none}
+.field{margin-top:13px}
+.label{font-size:12px;color:#c0d6e8;display:block;margin-bottom:7px}
+input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #2b557b;background:#06172a;color:#fff;font:inherit}
+.help{font-size:11px;color:#91abc2;margin-top:7px}
+.result{display:none;border-radius:12px;padding:13px;margin-top:14px;font-size:12px;overflow-wrap:anywhere}
+.good{display:block;background:#0b3028;border:1px solid #24745d;color:#aaf2d4}
+.bad{display:block;background:#351c27;border:1px solid #874052;color:#ffdbe2}
+.warn{display:block;background:#302914;border:1px solid #78612c;color:#f8e4ad}
+footer{text-align:center;color:#718da8;font-size:10px;margin-top:18px}
+#videoWrap{display:none;position:relative;overflow:hidden;border-radius:13px;border:1px solid #2b5b82;background:#000;margin-top:12px}
+video{display:block;width:100%;max-height:300px;object-fit:cover}
+.scanline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#5fe1ff;box-shadow:0 0 12px #5fe1ff;animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media(max-width:420px){body{padding:14px}.card{padding:16px}.actions{grid-template-columns:1fr}.brand{margin-bottom:16px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="logo">E</div><h1>ESIP ASSINA</h1><div class="sub">CENTRAL DE CONFERÊNCIA</div></div>
+  <section class="card">
+    <div class="status" aria-live="polite">
+      <div class="orb" id="orb">⌁</div>
+      <p id="headline">AGUARDANDO VERIFICAÇÃO</p>
+      <p id="detail">Leia o QR Code do documento para abrir a conferência ou informe o código ESIP.</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="scanBtn">LER QR CODE</button>
+      <button class="secondary" id="stopBtn" disabled>PARAR CÂMERA</button>
+    </div>
+    <div id="videoWrap"><video id="video" playsinline muted></video><div class="scanline"></div></div>
+    <div class="field">
+      <label class="label" for="code">Código ESIP (opcional se o QR já foi lido)</label>
+      <input id="code" type="text" placeholder="ESIP-XXXXXXXXXXXXXXXX" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="label">Comprovante de integridade</span>
+      <label class="filebtn" for="evidence">SELECIONAR COMPROVANTE</label>
+      <input id="evidence" type="file" accept=".json,application/json">
+      <div class="help">O comprovante é baixado junto com o PDF assinado. Selecione esse arquivo para conferir o código do documento. A análise é feita neste aparelho.</div>
+    </div>
+    <div id="result" class="result"></div>
+    <div class="actions">
+      <button class="primary" id="verifyBtn">CONFERIR DOCUMENTO</button>
+      <button class="secondary" id="voiceBtn">OUVIR RESULTADO</button>
+    </div>
+  </section>
+  <footer>CONFERÊNCIA DE INTEGRIDADE · PROCESSAMENTO NESTE APARELHO</footer>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ let stream=null, lastResult=null, scannedCode='';
+ function show(kind,title,detail){
+   $('headline').textContent=title;
+   $('detail').textContent=detail;
+   $('orb').textContent=kind==='good'?'✓':kind==='bad'?'!':'⌁';
+   $('orb').style.color=kind==='good'?'#55e6b0':kind==='bad'?'#ff7185':'#62d9ff';
+   $('orb').style.borderColor=kind==='good'?'#2b9b75':kind==='bad'?'#a84356':'#398ec8';
+   $('result').className='result '+kind;
+   $('result').textContent=detail;
+ }
+ function say(text){
+   if(!('speechSynthesis' in window)){show('warn','ÁUDIO INDISPONÍVEL','Este navegador não oferece leitura de voz.');return}
+   speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance(text);
+   u.lang='pt-BR';u.rate=.88;u.pitch=1;
+   speechSynthesis.speak(u);
+ }
+ function normalizeCode(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,'')}
+ async function stopCamera(){
+   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+   $('video').srcObject=null;$('videoWrap').style.display='none';$('stopBtn').disabled=true;
+ }
+ async function startCamera(){
+   if(!('BarcodeDetector' in window)){show('warn','LEITURA NÃO SUPORTADA','Este navegador não disponibiliza leitura QR nativa. Digite o código ESIP e selecione o comprovante de integridade.');return}
+   try{
+     const detector=new BarcodeDetector({formats:['qr_code']});
+     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+     $('video').srcObject=stream;$('videoWrap').style.display='block';$('stopBtn').disabled=false;
+     await $('video').play();
+     const scan=async()=>{
+       if(!stream)return;
+       try{
+         const codes=await detector.detect($('video'));
+         if(codes.length){
+           const raw=String(codes[0].rawValue||'').trim();
+           const m=raw.match(/ESIP-[A-F0-9]{8,64}/i);
+           if(m){scannedCode=normalizeCode(m[0]);$('code').value=scannedCode;show('warn','QR CODE LIDO','Código '+scannedCode+'. Agora selecione o comprovante de integridade para concluir a conferência.');await stopCamera();return}
+           if(raw.startsWith('{')){show('warn','QR CODE IDENTIFICADO','O QR contém dados, mas não foi possível localizar o código ESIP. Informe o código e selecione o comprovante.');await stopCamera();return}
+           $('code').value=raw.slice(0,120);
+           show('warn','QR CODE LIDO','Código lido. Selecione o comprovante de integridade para concluir a conferência.');
+           await stopCamera();return;
+         }
+       }catch(e){}
+       if(stream)requestAnimationFrame(scan);
+     };
+     requestAnimationFrame(scan);
+   }catch(e){show('bad','CÂMERA INDISPONÍVEL','Permita o acesso à câmera e abra esta página em uma origem segura (HTTPS) ou em ambiente compatível.')}
+ }
+ async function verify(){
+   const file=$('evidence').files[0];
+   if(!file){show('warn','FALTA O COMPROVANTE','Selecione o comprovante de integridade que acompanha o PDF. O QR identifica o documento. Selecione o comprovante que foi baixado junto com o PDF para concluir a conferência.');return}
+   try{
+     show('warn','CONFERINDO...','Lendo as evidências e recalculando SHA-256 neste aparelho.');
+     const report=JSON.parse(await file.text());
+     if(!report||!report.arquivoDeEvidencias||!report.sha256||!report.codigo)throw new Error('Arquivo não reconhecido. Selecione o comprovante original gerado pelo ESIP ASSINA.');
+     if(!crypto?.subtle)throw new Error('SHA-256 indisponível neste contexto. Abra a página em HTTPS ou localhost.');
+     const canonical=JSON.stringify(report.arquivoDeEvidencias);
+     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+     const actual=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+     const expectedCode='ESIP-'+actual.slice(0,16).toUpperCase();
+     const fileCode=normalizeCode(report.codigo);
+     const typed=normalizeCode($('code').value);
+     const matchesHash=actual.toLowerCase()===String(report.sha256).toLowerCase();
+     const matchesReport=expectedCode===fileCode;
+     const matchesQr=!typed||typed===expectedCode;
+     if(matchesHash&&matchesReport&&matchesQr){
+       lastResult='VÁLIDO';
+       const msg='Conferência concluída. O comprovante corresponde ao código de integridade do documento. Código '+expectedCode+'.';
+       show('good','✓ INTEGRIDADE CONFERIDA',msg);
+       say('Válido');
+     }else{
+       lastResult='NÃO VALIDADO';
+       const msg='A integridade não foi confirmada. O código do documento e o comprovante apresentam uma divergência. Confira se selecionou o arquivo correto.';
+       show('bad','✕ INTEGRIDADE NÃO CONFIRMADA',msg);
+       say('Documento não validado');
+     }
+   }catch(e){lastResult='ERRO';show('bad','NÃO FOI POSSÍVEL VALIDAR',e.message);say('Não foi possível validar')}
+ }
+ // O QR do PDF abre esta página com o código já preenchido.
+ const params=new URLSearchParams(location.search);
+ const qrCode=params.get('codigo');
+ if(qrCode){$('code').value=qrCode.toUpperCase();show('warn','DOCUMENTO IDENTIFICADO','Código '+qrCode.toUpperCase()+'. Selecione o comprovante de integridade para concluir a conferência.');}
+
+ $('scanBtn').addEventListener('click',startCamera);
+ $('stopBtn').addEventListener('click',stopCamera);
+ $('verifyBtn').addEventListener('click',verify);
+ $('voiceBtn').addEventListener('click',()=>{if(lastResult)say(lastResult==='VÁLIDO'?'Válido':'Documento não validado');else say('Aguardando verificação')});
+ $('code').addEventListener('input',()=>{scannedCode=normalizeCode($('code').value)});
+ window.addEventListener('pagehide',stopCamera);
+})();
+</script>
+</body>
+</html>
