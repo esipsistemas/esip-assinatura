@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESIP ASSINA — Gerador CHIP TOKEN</title>
+<style>
+:root{color-scheme:dark;--bg:#061322;--panel:#0b2038;--line:#28618b;--cyan:#55d9ff;--text:#eaf7ff;--muted:#aac5dc}
+*{box-sizing:border-box}body{margin:0;padding:22px;font-family:Arial,sans-serif;background:radial-gradient(circle at 80% 0,#123d62 0,#07182a 42%,#030b14 100%);color:var(--text)}
+main{max-width:850px;margin:auto}.brand{color:var(--cyan);font-weight:900;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(25px,5vw,38px);margin:9px 0;text-shadow:0 0 18px #42caff55}p{color:var(--muted);line-height:1.5}
+.card{background:linear-gradient(145deg,#0d2945,#071626);border:1px solid #2c6793;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 0 22px #168ce922}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+label{font-size:13px;color:#c5e4f8}input,select,textarea{width:100%;padding:12px;border:1px solid #2b628d;border-radius:9px;background:#041321;color:#effaff;font-size:15px}
+button{border:1px solid #54cfff;background:linear-gradient(120deg,#087bb4,#124b83);color:white;padding:13px 17px;border-radius:10px;font-weight:800;cursor:pointer;box-shadow:0 0 14px #16aaff33}
+button.secondary{background:#102b43;border-color:#37678a}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:170px}
+small,.hint{color:#94b4ce;font-size:12px;line-height:1.5}.status{padding:12px;border:1px solid #28618b;border-radius:10px;background:#061a2b;color:#bdeeff;white-space:pre-wrap;overflow-wrap:anywhere}
+#tokenOut{min-height:130px;font-family:monospace;font-size:12px;overflow-wrap:anywhere}
+.warn{border-color:#94753a;background:#2b210d;color:#ffe6a3}.ok{border-color:#287d69;background:#09251f;color:#aaf2d9}
+.hidden{display:none!important}
+@media(max-width:600px){body{padding:13px}.grid{grid-template-columns:1fr}.card{padding:15px}}
+</style></head>
+<body><main>
+<div class="brand">ESIP SISTEMAS • LICENCIAMENTO EXCLUSIVO</div>
+<h1>GERADOR CHIP TOKEN</h1>
+<p><b>ESIP ASSINA</b> — emissão de licenças digitais individuais com ciclo mensal de 30 dias, assinadas criptograficamente e verificáveis pelo motor ESIP ASSINA.</p>
+<div class="card">
+<h2>01 — Chave privada de emissão</h2>
+<p>Selecione o arquivo de chave privada fornecido junto com esta geradora. A chave privada assina os tokens e <b>não deve ser enviada aos clientes</b>.</p>
+<div class="field"><label for="privateKeyFile">Arquivo da chave privada (.pem)</label><input id="privateKeyFile" type="file" accept=".pem,.key,.txt"></div>
+<div id="keyStatus" class="status">Aguardando carregamento da chave privada.</div>
+<p class="hint">Use esta geradora somente em dispositivo sob seu controle. Não compartilhe o arquivo da chave privada nem publique esta geradora com a chave embutida.</p>
+</div>
+<div class="card">
+<h2>02 — Dados da licença</h2>
+<div class="grid">
+<div class="field"><label for="customer">Nome do cliente / empresa</label><input id="customer" maxlength="100" placeholder="Nome ou empresa"></div>
+<div class="field"><label for="email">E-mail vinculado</label><input id="email" type="email" maxlength="160" placeholder="cliente@exemplo.com"></div>
+<div class="field"><label for="plan">Plano</label><select id="plan"><option value="START">START</option><option value="BUSINESS">BUSINESS</option><option value="PROFISSIONAL">PROFISSIONAL</option><option value="PERSONALIZADO">PERSONALIZADO</option></select></div>
+<div class="field"><label for="billingCycle">Ciclo da licença</label><select id="billingCycle"><option value="MONTHLY">MENSAL — 30 DIAS</option></select></div>
+<div class="field"><label for="validUntil">Vencimento calculado</label><input id="validUntil" type="date" readonly></div>
+<div class="field"><label for="maxDocs">Limite de documentos (0 = sem limite)</label><input id="maxDocs" type="number" min="0" step="1" value="0"></div>
+<div class="field"><label for="licenseNote">Observação interna (opcional)</label><input id="licenseNote" maxlength="160" placeholder="Ex.: contrato 2026-001"></div>
+</div>
+<div class="actions"><button id="generate" disabled>GERAR CHIP TOKEN</button><button id="clear" class="secondary" type="button">LIMPAR CAMPOS</button></div>
+<div id="genStatus" class="status" style="margin-top:12px">Carregue a chave privada para habilitar a emissão.</div>
+</div>
+<div class="card">
+<h2>03 — Token emitido</h2>
+<div class="field"><label for="tokenOut">CHIP TOKEN ESIP ASSINA</label><textarea id="tokenOut" readonly placeholder="O token assinado aparecerá aqui."></textarea></div>
+<div class="actions"><button id="copy" class="secondary" disabled>COPIAR TOKEN</button><button id="download" class="secondary" disabled>BAIXAR LICENÇA .TXT</button></div>
+</div>
+<div class="card">
+<h2>Chave pública deste produto</h2>
+<p>Esta chave é pública e será incorporada ao motor ESIP ASSINA para verificar os tokens. Ela não permite emitir licenças.</p>
+<div id="pubKey" class="status">Chave pública vinculada a esta geradora.</div>
+</div>
+<div class="card warn">
+<b>IMPORTANTE — segurança da licença</b>
+<p>Esta geradora usa assinatura RSA-PSS com SHA-256. O token não pode ser alterado sem invalidar a assinatura. A licença só terá efeito de bloqueio/controle depois que o motor ESIP ASSINA receber a chave pública e implementar a validação do token. A validade também depende do relógio do dispositivo; sem servidor, não há revogação remota instantânea.</p>
+</div>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const PUBLIC_KEY_B64='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAveOP9cWNUItMPiqknJSdmfwGNvesLiYnfKxPwzoZoFZOMR9BGQ390RIlle5WLy0+lwHACmCJTT/Pfx6A5NdRXJ8bx6zFfz6GfQgnQF9rxLXMdGkNuy5deHXm1epUz8Vw9fVTfu8fDrJ2qXsbTER5tyLyBi2kCVFvgXOI5brSUl3XlcXIphFje18t1J1Z2lZXBKixDsu8rGpsw5rlvxxsWYl3NFoQt+qupusBQ0+s0cQwQ/y87xLjj8BqkcmchBNnxc+WjqAOPPSn+D3YanlvVkFj8IdSN5eVaZ9h8sOZDeMTVFtYEzghrHjkhdxwS1RF0rWUGBizcz/57NPY5PpzxQIDAQAB';
+let privateKey=null,lastToken='';
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const toB64Url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const pemBody=p=>p.replace(/-----BEGIN [^-]+-----/g,'').replace(/-----END [^-]+-----/g,'').replace(/\s/g,'');
+function localDateISO(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
+function calcMonthlyExpiry(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+30);$('validUntil').value=localDateISO(d);}
+calcMonthlyExpiry();
+$('pubKey').textContent='RSA-2048 SPKI • '+PUBLIC_KEY_B64.slice(0,36)+'…'+PUBLIC_KEY_B64.slice(-20);
+$('privateKeyFile').addEventListener('change',async e=>{
+ privateKey=null;$('generate').disabled=true;$('keyStatus').textContent='Lendo chave privada…';
+ try{
+  const file=e.target.files[0];if(!file)throw Error('Selecione o arquivo PEM.');
+  const pem=await file.text();const der=fromB64(pemBody(pem));
+  privateKey=await crypto.subtle.importKey('pkcs8',der,{name:'RSA-PSS',hash:'SHA-256'},false,['sign']);
+  $('generate').disabled=false;$('keyStatus').className='status ok';$('keyStatus').textContent='Chave privada carregada e pronta para assinar licenças.';
+ }catch(err){privateKey=null;$('keyStatus').className='status warn';$('keyStatus').textContent='Não foi possível carregar a chave. Confira se selecionou ESIP_ASSINA_CHAVE_PRIVADA.pem e se o navegador permite Web Crypto. Detalhe: '+err.message;}
+});
+$('generate').addEventListener('click',async()=>{
+ try{
+  if(!privateKey)throw Error('Carregue a chave privada primeiro.');
+  const customer=$('customer').value.trim(),email=$('email').value.trim().toLowerCase(),plan=$('plan').value,validUntil=$('validUntil').value,maxDocs=Number($('maxDocs').value);
+  if(!customer||!email||!$('email').checkValidity()||!validUntil)throw Error('Informe nome, e-mail válido e data de validade.');
+  if(!Number.isInteger(maxDocs)||maxDocs<0)throw Error('O limite deve ser um número inteiro igual ou maior que zero.');
+  const now=new Date(),issuedAt=now.toISOString(),id='ASS-'+crypto.randomUUID().toUpperCase();calcMonthlyExpiry();
+  const payload={product:'ESIP_ASSINA',version:1,licenseId:id,customer,email,plan,billingCycle:'MONTHLY',durationDays:30,issuedAt,validUntil,maxDocuments:maxDocs,nonce:toB64Url(crypto.getRandomValues(new Uint8Array(16)))};
+  const payloadB64=toB64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const signingInput='ESIPASSINA1.'+payloadB64;
+  const signature=await crypto.subtle.sign({name:'RSA-PSS',saltLength:32},privateKey,new TextEncoder().encode(signingInput));
+  lastToken=signingInput+'.'+toB64Url(signature);
+  $('tokenOut').value=lastToken;$('copy').disabled=false;$('download').disabled=false;
+  $('genStatus').className='status ok';$('genStatus').textContent='LICENÇA EMITIDA COM ASSINATURA CRIPTOGRÁFICA\nID: '+id+'\nCliente: '+customer+'\nE-mail: '+email+'\nPlano: '+plan+'\nValidade: '+validUntil+'\nCiclo: MENSAL (30 dias)\nLimite de documentos: '+(maxDocs===0?'Sem limite':maxDocs);
+ }catch(err){$('genStatus').className='status warn';$('genStatus').textContent=err.message;}
+});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastToken);$('genStatus').textContent+='\\nToken copiado.';}catch(e){$('tokenOut').select();document.execCommand('copy');$('genStatus').textContent+='\\nToken selecionado/copied; confira a área de transferência.';}});
+$('download').addEventListener('click',()=>{const blob=new Blob(['ESIP ASSINA — LICENÇA\\n\\n'+lastToken+'\\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CHIP_TOKEN_ESIP_ASSINA.txt';a.click();URL.revokeObjectURL(a.href);});
+$('clear').addEventListener('click',()=>{['customer','email','licenseNote'].forEach(id=>$(id).value='');$('plan').value='START';$('maxDocs').value='0';calcMonthlyExpiry();$('tokenOut').value='';lastToken='';$('copy').disabled=true;$('download').disabled=true;$('genStatus').className='status';$('genStatus').textContent='Campos limpos.';});
+})();
+</script></body></html>
