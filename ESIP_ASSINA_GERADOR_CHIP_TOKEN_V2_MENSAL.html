@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ESIP ASSINA — Gerador CHIP TOKEN</title>
+<title>📡 ESIP-Sistemas — Gerador CHIP TOKEN</title>
 <style>
 :root{color-scheme:dark;--bg:#061322;--panel:#0b2038;--line:#28618b;--cyan:#55d9ff;--text:#eaf7ff;--muted:#aac5dc}
 *{box-sizing:border-box}body{margin:0;padding:22px;font-family:Arial,sans-serif;background:radial-gradient(circle at 80% 0,#123d62 0,#07182a 42%,#030b14 100%);color:var(--text)}
@@ -15,22 +15,28 @@ button{border:1px solid #54cfff;background:linear-gradient(120deg,#087bb4,#124b8
 button.secondary{background:#102b43;border-color:#37678a}button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:170px}
 small,.hint{color:#94b4ce;font-size:12px;line-height:1.5}.status{padding:12px;border:1px solid #28618b;border-radius:10px;background:#061a2b;color:#bdeeff;white-space:pre-wrap;overflow-wrap:anywhere}
-#tokenOut{min-height:130px;font-family:monospace;font-size:12px;overflow-wrap:anywhere}
+#tokenOut,#pubKeyFull{min-height:110px;font-family:monospace;font-size:12px;overflow-wrap:anywhere}
 .warn{border-color:#94753a;background:#2b210d;color:#ffe6a3}.ok{border-color:#287d69;background:#09251f;color:#aaf2d9}
-.hidden{display:none!important}
+footer{text-align:center;color:#94b4ce;font-size:12px;margin-top:24px}
 @media(max-width:600px){body{padding:13px}.grid{grid-template-columns:1fr}.card{padding:15px}}
 </style></head>
 <body><main>
-<div class="brand">ESIP SISTEMAS • LICENCIAMENTO EXCLUSIVO</div>
+<div class="brand">📡 ESIP-Sistemas • LICENCIAMENTO EXCLUSIVO</div>
 <h1>GERADOR CHIP TOKEN</h1>
-<p><b>ESIP ASSINA</b> — emissão de licenças digitais individuais com ciclo mensal de 30 dias, assinadas criptograficamente e verificáveis pelo motor ESIP ASSINA.</p>
+<p><b>ESIP ASSINA</b> — emissão direta de licenças digitais (<b>CHIP TOKEN</b>) com assinatura RSA-PSS (SHA-256) e ciclo mensal de 30 dias.</p>
+
 <div class="card">
 <h2>01 — Chave privada de emissão</h2>
-<p>Selecione o arquivo de chave privada fornecido junto com esta geradora. A chave privada assina os tokens e <b>não deve ser enviada aos clientes</b>.</p>
-<div class="field"><label for="privateKeyFile">Arquivo da chave privada (.pem)</label><input id="privateKeyFile" type="file" accept=".pem,.key,.txt"></div>
-<div id="keyStatus" class="status">Aguardando carregamento da chave privada.</div>
-<p class="hint">Use esta geradora somente em dispositivo sob seu controle. Não compartilhe o arquivo da chave privada nem publique esta geradora com a chave embutida.</p>
+<p>Carregue seu arquivo <b>.pem</b> existente ou gere um <b>novo par de chaves</b> agora para liberar a emissão imediata do CHIP TOKEN.</p>
+<div class="field"><label for="privateKeyFile">Carregar chave privada existente (.pem)</label><input id="privateKeyFile" type="file" accept=".pem,.key,.txt"></div>
+<div class="actions">
+  <button id="genKeysBtn" class="secondary" type="button">GERAR NOVO PAR DE CHAVES</button>
+  <button id="dlPrivBtn" class="secondary" type="button" disabled>BAIXAR CHAVE PRIVADA (.PEM)</button>
 </div>
+<div id="keyStatus" class="status" style="margin-top:12px">Aguardando chave privada ou geração de novo par de chaves.</div>
+<p class="hint">Guarde o arquivo .pem em local seguro sob seu controle. Ele assina os tokens e não deve ir para o cliente.</p>
+</div>
+
 <div class="card">
 <h2>02 — Dados da licença</h2>
 <div class="grid">
@@ -43,48 +49,112 @@ small,.hint{color:#94b4ce;font-size:12px;line-height:1.5}.status{padding:12px;bo
 <div class="field"><label for="licenseNote">Observação interna (opcional)</label><input id="licenseNote" maxlength="160" placeholder="Ex.: contrato 2026-001"></div>
 </div>
 <div class="actions"><button id="generate" disabled>GERAR CHIP TOKEN</button><button id="clear" class="secondary" type="button">LIMPAR CAMPOS</button></div>
-<div id="genStatus" class="status" style="margin-top:12px">Carregue a chave privada para habilitar a emissão.</div>
+<div id="genStatus" class="status" style="margin-top:12px">Carregue ou gere a chave privada para habilitar a emissão.</div>
 </div>
+
 <div class="card">
 <h2>03 — Token emitido</h2>
 <div class="field"><label for="tokenOut">CHIP TOKEN ESIP ASSINA</label><textarea id="tokenOut" readonly placeholder="O token assinado aparecerá aqui."></textarea></div>
 <div class="actions"><button id="copy" class="secondary" disabled>COPIAR TOKEN</button><button id="download" class="secondary" disabled>BAIXAR LICENÇA .TXT</button></div>
 </div>
+
 <div class="card">
 <h2>Chave pública deste produto</h2>
-<p>Esta chave é pública e será incorporada ao motor ESIP ASSINA para verificar os tokens. Ela não permite emitir licenças.</p>
+<p>A chave pública abaixo verifica os tokens emitidos. Se você gerar um par de chaves novo, confira se ela bate com a <code>PUBLIC_KEY_B64</code> da sua geradora/validador.</p>
 <div id="pubKey" class="status">Chave pública vinculada a esta geradora.</div>
+<div class="field"><label for="pubKeyFull">Chave pública (Base64 SPKI)</label><textarea id="pubKeyFull" readonly></textarea></div>
 </div>
+
 <div class="card warn">
 <b>IMPORTANTE — segurança da licença</b>
-<p>Esta geradora usa assinatura RSA-PSS com SHA-256. O token não pode ser alterado sem invalidar a assinatura. A licença só terá efeito de bloqueio/controle depois que o motor ESIP ASSINA receber a chave pública e implementar a validação do token. A validade também depende do relógio do dispositivo; sem servidor, não há revogação remota instantânea.</p>
+<p>Esta geradora usa assinatura RSA-PSS com SHA-256. O token não pode ser alterado sem invalidar a assinatura. A validade depende do relógio do dispositivo; sem servidor, não há revogação remota instantânea.</p>
 </div>
+<footer>📡 ESIP-Sistemas • Contato: Esip-telecomunicacaoveloz@outlook.com.br</footer>
 </main>
+
 <script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const PUBLIC_KEY_B64='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAveOP9cWNUItMPiqknJSdmfwGNvesLiYnfKxPwzoZoFZOMR9BGQ390RIlle5WLy0+lwHACmCJTT/Pfx6A5NdRXJ8bx6zFfz6GfQgnQF9rxLXMdGkNuy5deHXm1epUz8Vw9fVTfu8fDrJ2qXsbTER5tyLyBi2kCVFvgXOI5brSUl3XlcXIphFje18t1J1Z2lZXBKixDsu8rGpsw5rlvxxsWYl3NFoQt+qupusBQ0+s0cQwQ/y87xLjj8BqkcmchBNnxc+WjqAOPPSn+D3YanlvVkFj8IdSN5eVaZ9h8sOZDeMTVFtYEzghrHjkhdxwS1RF0rWUGBizcz/57NPY5PpzxQIDAQAB';
-let privateKey=null,lastToken='';
+const DEFAULT_PUBLIC_KEY_B64='MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAveOP9cWNUItMPiqknJSdmfwGNvesLiYnfKxPwzoZoFZOMR9BGQ390RIlle5WLy0+lwHACmCJTT/Pfx6A5NdRXJ8bx6zFfz6GfQgnQF9rxLXMdGkNuy5deHXm1epUz8Vw9fVTfu8fDrJ2qXsbTER5tyLyBi2kCVFvgXOI5brSUl3XlcXIphFje18t1J1Z2lZXBKixDsu8rGpsw5rlvxxsWYl3NFoQt+qupusBQ0+s0cQwQ/y87xLjj8BqkcmchBNnxc+WjqAOPPSn+D3YanlvVkFj8IdSN5eVaZ9h8sOZDeMTVFtYEzghrHjkhdxwS1RF0rWUGBizcz/57NPY5PpzxQIDAQAB';
+let privateKey=null,lastToken='',lastPrivPem='',currentPubB64=DEFAULT_PUBLIC_KEY_B64;
+
 const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const toB64Url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const toB64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const toB64Url=bytes=>toB64(bytes).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const pemBody=p=>p.replace(/-----BEGIN [^-]+-----/g,'').replace(/-----END [^-]+-----/g,'').replace(/\s/g,'');
+function formatPem(b64,label){
+ const lines=b64.match(/.{1,64}/g)||[];
+ return `-----BEGIN ${label}-----\n${lines.join('\n')}\n-----END ${label}-----\n`;
+}
+function setPubDisplay(b64){
+ currentPubB64=b64;
+ $('pubKey').textContent='RSA-2048 SPKI • '+b64.slice(0,36)+'…'+b64.slice(-20);
+ $('pubKeyFull').value=b64;
+}
 function localDateISO(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function calcMonthlyExpiry(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+30);$('validUntil').value=localDateISO(d);}
 calcMonthlyExpiry();
-$('pubKey').textContent='RSA-2048 SPKI • '+PUBLIC_KEY_B64.slice(0,36)+'…'+PUBLIC_KEY_B64.slice(-20);
+setPubDisplay(DEFAULT_PUBLIC_KEY_B64);
+
 $('privateKeyFile').addEventListener('change',async e=>{
- privateKey=null;$('generate').disabled=true;$('keyStatus').textContent='Lendo chave privada…';
+ privateKey=null;lastPrivPem='';$('dlPrivBtn').disabled=true;$('generate').disabled=true;$('keyStatus').textContent='Lendo chave privada…';
  try{
   const file=e.target.files[0];if(!file)throw Error('Selecione o arquivo PEM.');
-  const pem=await file.text();const der=fromB64(pemBody(pem));
+  const pem=await file.text();
+  const der=fromB64(pemBody(pem));
   privateKey=await crypto.subtle.importKey('pkcs8',der,{name:'RSA-PSS',hash:'SHA-256'},false,['sign']);
-  $('generate').disabled=false;$('keyStatus').className='status ok';$('keyStatus').textContent='Chave privada carregada e pronta para assinar licenças.';
- }catch(err){privateKey=null;$('keyStatus').className='status warn';$('keyStatus').textContent='Não foi possível carregar a chave. Confira se selecionou ESIP_ASSINA_CHAVE_PRIVADA.pem e se o navegador permite Web Crypto. Detalhe: '+err.message;}
+  lastPrivPem=pem.trim()+'\n';
+  $('dlPrivBtn').disabled=false;
+  $('generate').disabled=false;
+  $('keyStatus').className='status ok';
+  $('keyStatus').textContent='Chave privada carregada e pronta para assinar licenças.';
+ }catch(err){
+  privateKey=null;lastPrivPem='';$('dlPrivBtn').disabled=true;$('generate').disabled=true;
+  $('keyStatus').className='status warn';
+  $('keyStatus').textContent='Não foi possível carregar a chave. Confira se selecionou o arquivo .pem correto. Detalhe: '+err.message;
+ }
 });
+
+$('genKeysBtn').addEventListener('click',async()=>{
+ $('genKeysBtn').disabled=true;$('keyStatus').textContent='Gerando novo par de chaves RSA-2048…';
+ try{
+  if(!crypto?.subtle)throw Error('Web Crypto indisponível. Abra em HTTPS ou localhost.');
+  const kp=await crypto.subtle.generateKey(
+   {name:'RSA-PSS',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},
+   true,
+   ['sign','verify']
+  );
+  const privPkcs8=await crypto.subtle.exportKey('pkcs8',kp.privateKey);
+  const pubSpki=await crypto.subtle.exportKey('spki',kp.publicKey);
+  privateKey=kp.privateKey;
+  lastPrivPem=formatPem(toB64(privPkcs8),'PRIVATE KEY');
+  setPubDisplay(toB64(pubSpki));
+  $('dlPrivBtn').disabled=false;
+  $('generate').disabled=false;
+  $('keyStatus').className='status ok';
+  $('keyStatus').textContent='Novo par de chaves gerado e ativo! Baixe o .PEM para guardar e já pode emitir o CHIP TOKEN.';
+ }catch(err){
+  $('keyStatus').className='status warn';
+  $('keyStatus').textContent='Erro ao gerar chaves: '+err.message;
+ }finally{
+  $('genKeysBtn').disabled=false;
+ }
+});
+
+$('dlPrivBtn').addEventListener('click',()=>{
+ if(!lastPrivPem)return;
+ const blob=new Blob([lastPrivPem],{type:'application/x-pem-file'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='ESIP_ASSINA_CHAVE_PRIVADA.pem';
+ a.click();
+ URL.revokeObjectURL(a.href);
+});
+
 $('generate').addEventListener('click',async()=>{
  try{
-  if(!privateKey)throw Error('Carregue a chave privada primeiro.');
+  if(!privateKey)throw Error('Carregue ou gere a chave privada primeiro.');
   const customer=$('customer').value.trim(),email=$('email').value.trim().toLowerCase(),plan=$('plan').value,validUntil=$('validUntil').value,maxDocs=Number($('maxDocs').value);
   if(!customer||!email||!$('email').checkValidity()||!validUntil)throw Error('Informe nome, e-mail válido e data de validade.');
   if(!Number.isInteger(maxDocs)||maxDocs<0)throw Error('O limite deve ser um número inteiro igual ou maior que zero.');
@@ -95,11 +165,13 @@ $('generate').addEventListener('click',async()=>{
   const signature=await crypto.subtle.sign({name:'RSA-PSS',saltLength:32},privateKey,new TextEncoder().encode(signingInput));
   lastToken=signingInput+'.'+toB64Url(signature);
   $('tokenOut').value=lastToken;$('copy').disabled=false;$('download').disabled=false;
-  $('genStatus').className='status ok';$('genStatus').textContent='LICENÇA EMITIDA COM ASSINATURA CRIPTOGRÁFICA\nID: '+id+'\nCliente: '+customer+'\nE-mail: '+email+'\nPlano: '+plan+'\nValidade: '+validUntil+'\nCiclo: MENSAL (30 dias)\nLimite de documentos: '+(maxDocs===0?'Sem limite':maxDocs);
+  $('genStatus').className='status ok';
+  $('genStatus').textContent='LICENÇA EMITIDA COM ASSINATURA CRIPTOGRÁFICA\nID: '+id+'\nCliente: '+customer+'\nE-mail: '+email+'\nPlano: '+plan+'\nValidade: '+validUntil+'\nCiclo: MENSAL (30 dias)\nLimite de documentos: '+(maxDocs===0?'Sem limite':maxDocs);
  }catch(err){$('genStatus').className='status warn';$('genStatus').textContent=err.message;}
 });
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastToken);$('genStatus').textContent+='\\nToken copiado.';}catch(e){$('tokenOut').select();document.execCommand('copy');$('genStatus').textContent+='\\nToken selecionado/copied; confira a área de transferência.';}});
-$('download').addEventListener('click',()=>{const blob=new Blob(['ESIP ASSINA — LICENÇA\\n\\n'+lastToken+'\\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CHIP_TOKEN_ESIP_ASSINA.txt';a.click();URL.revokeObjectURL(a.href);});
+
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastToken);$('genStatus').textContent+='\nToken copiado.';}catch(e){$('tokenOut').select();document.execCommand('copy');$('genStatus').textContent+='\nToken selecionado; confira a área de transferência.';}});
+$('download').addEventListener('click',()=>{const blob=new Blob(['ESIP ASSINA — LICENÇA\n\n'+lastToken+'\n'],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CHIP_TOKEN_ESIP_ASSINA.txt';a.click();URL.revokeObjectURL(a.href);});
 $('clear').addEventListener('click',()=>{['customer','email','licenseNote'].forEach(id=>$(id).value='');$('plan').value='START';$('maxDocs').value='0';calcMonthlyExpiry();$('tokenOut').value='';lastToken='';$('copy').disabled=true;$('download').disabled=true;$('genStatus').className='status';$('genStatus').textContent='Campos limpos.';});
 })();
 </script></body></html>
